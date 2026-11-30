@@ -22,7 +22,7 @@
     "@mui/material": "^5.14.1",
     "@mui/x-data-grid": "^6.10.0",
     "@mui/x-date-pickers": "^6.20.2",
-    "@pmmmwh/react-refresh-webpack-plugin": "^0.5.3",
+    "@pmmmwh/react-refresh-webpack-plugin": "^0.5.17",
     "@popperjs/core": "^2.11.8",
     "@react-pdf/renderer": "^1.6.17",
     "@svgr/webpack": "^5.5.0",
@@ -94,7 +94,7 @@
     "use-query-params": "^2.2.2",
     "uuid-v4": "^0.1.0",
     "webpack": "^5.64.4",
-    "webpack-dev-server": "^4.6.0",
+    "webpack-dev-server": "^6.1.0",
     "webpack-manifest-plugin": "^4.0.2",
     "workbox-webpack-plugin": "^6.4.1",
     "yup": "^0.32.11"
