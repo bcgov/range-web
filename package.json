@@ -94,7 +94,7 @@
     "use-query-params": "^2.2.2",
     "uuid-v4": "^0.1.0",
     "webpack": "^5.64.4",
-    "webpack-dev-server": "^4.6.0",
+    "webpack-dev-server": "^6.1.0",
     "webpack-manifest-plugin": "^4.0.2",
     "workbox-webpack-plugin": "^6.4.1",
     "yup": "^0.32.11"
