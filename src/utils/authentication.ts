@@ -40,6 +40,7 @@ import {
 } from '../constants/variables';
 import { removeToast } from '../actions';
 import { toastSessionExpiry } from '../actionCreators';
+import { getClockSkew, getServerNowInSeconds, getReAuthWaitTime } from './helper/tokenExpiry';
 
 interface AuthData {
   access_token: string;
@@ -49,6 +50,7 @@ interface AuthData {
   session_state: string;
   token_type: string;
   jwtData?: any;
+  clockSkew?: number;
   [key: string]: any;
 }
 
@@ -107,6 +109,7 @@ export const getAuthAndUserFromLocal = (): { authData: AuthData | null; user: an
 export const saveAuthDataInLocal = (response: any): AuthData => {
   const data = { ...response.data };
   data.jwtData = jwtDecode(data.access_token);
+  data.clockSkew = getClockSkew(data.jwtData?.iat);
 
   saveDataInLocalStorage(LOCAL_STORAGE_KEY.AUTH, data);
 
@@ -187,6 +190,11 @@ const getJWTDataFromLocal = (): JWTData | null => {
   return data && data.jwtData;
 };
 
+const getClockSkewFromLocal = (): number => {
+  const data = getDataFromLocalStorage(LOCAL_STORAGE_KEY.AUTH) as any;
+  return (data && data.clockSkew) || 0;
+};
+
 /**
  *
  * @returns whether the token is expired
@@ -197,7 +205,7 @@ export const isTokenExpired = (): boolean => {
   const jstData = getJWTDataFromLocal();
 
   if (jstData) {
-    return new Date().getTime() / 1000 > jstData.exp - GRACE;
+    return getServerNowInSeconds(getClockSkewFromLocal()) > jstData.exp - GRACE;
   }
   return false;
 };
@@ -258,7 +266,7 @@ export const setTimeoutForReAuth = (
   if (!jstData) return undefined;
 
   const refreshTokenData = getRefreshTokenFromLocal();
-  let refreshTokenValidPeriod = 0;
+  let refreshTokenExp: number | undefined;
 
   const GRACE = 10 * 1000;
 
@@ -266,14 +274,17 @@ export const setTimeoutForReAuth = (
     const payload = (refreshTokenData as string).split('.')[1];
 
     const parsedRefreshToken = JSON.parse(atob(payload));
-    refreshTokenValidPeriod = parsedRefreshToken.exp - (new Date() as any) / 1000;
+    refreshTokenExp = parsedRefreshToken.exp;
   } catch {
     if (!isBundled) console.log('Error parsing refresh token, ignoring it.');
   }
 
-  const accessTokenValidPeriod = jstData.exp - (new Date() as any) / 1000;
-  const latestTime = Math.max(accessTokenValidPeriod, refreshTokenValidPeriod) * 1000;
-  const waitTime = Math.max(latestTime - GRACE, 0);
+  const waitTime = getReAuthWaitTime({
+    accessTokenExp: jstData.exp,
+    refreshTokenExp,
+    clockSkew: getClockSkewFromLocal(),
+    graceMs: GRACE,
+  });
   const warningTime = Math.max(waitTime - SESSION_EXPIRY_WARNING_DURATION * 1000, 0);
   let warningTimeoutId: ReturnType<typeof setTimeout> | null = null;
   dispatch(removeToast({ toastId: SESSION_EXPIRY_WARNING_TOAST_ID }));
