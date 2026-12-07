@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { waitForUiAction } from './uiRuntime';
 
 export const openPlanAndWait = async ({ page, planId }: { page: Page; planId: string }): Promise<void> => {
@@ -44,6 +44,25 @@ export const addBlankPlantCommunityAction = async (page: Page): Promise<void> =>
 
 export const addBlankIndicatorPlant = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Add Indicator Plant' }).first().click();
+};
+
+export const addIndicatorPlantForSpecies = async ({
+  page,
+  criteriaTitle,
+  species,
+}: {
+  page: Page;
+  criteriaTitle: 'Range Readiness Criteria' | 'Stubble Height';
+  species: string;
+}): Promise<Locator> => {
+  const criteriaBox = page
+    .locator('.rup__plant-community__sh')
+    .filter({ has: page.getByText(criteriaTitle, { exact: true }) })
+    .last();
+  await criteriaBox.getByRole('button', { name: 'Add Indicator Plant' }).click();
+  await criteriaBox.getByPlaceholder('Indicator Plant').last().fill(species);
+  await page.getByRole('option', { name: species, exact: true }).click();
+  return criteriaBox.locator('input[name$=".value"]').last();
 };
 
 export const addBlankMonitoringArea = async (page: Page): Promise<void> => {
