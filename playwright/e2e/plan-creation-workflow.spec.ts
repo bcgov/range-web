@@ -12,6 +12,7 @@ import {
   approveAllPlantCommunitiesByDb,
   deleteMapAttachmentsByDb,
   readPersistedPlanByDb,
+  readPlantSpeciesCriteriaByDb,
   seedPlanCreationScheduleByDb,
   updatePlanCreationFixtureByDb,
   updateScheduleEntryByDb,
@@ -19,6 +20,7 @@ import {
 import {
   addBlankAdditionalRequirement,
   addBlankIndicatorPlant,
+  addIndicatorPlantForSpecies,
   addBlankManagementConsideration,
   addBlankMinisterIssue,
   addBlankMonitoringArea,
@@ -225,6 +227,29 @@ test.describe('Plan creation validations and successful flows', () => {
     await addBlankIndicatorPlant(page);
     await submitPlan(page);
     await expectValidationMessage(page, /Required field/i);
+  });
+
+  test('pre-fills indicator plant criteria from the selected species (#1449)', async ({ page }) => {
+    const seeded = await seedPlan('grazing-indicator-plant-prefill', GRAZING_AGREEMENT_TYPE_ID);
+    seededAgreements.push(seeded.agreementId);
+    const species = await readPlantSpeciesCriteriaByDb({ getDbPool });
+    await openPlanAndWait({ page, planId: seeded.planId });
+    await openFirstPasture(page);
+    await addBlankPlantCommunity(page);
+
+    const leafStageInput = await addIndicatorPlantForSpecies({
+      page,
+      criteriaTitle: 'Range Readiness Criteria',
+      species: species.name,
+    });
+    await expect.poll(async () => Number(await leafStageInput.inputValue())).toBe(species.leafStage);
+
+    const stubbleHeightInput = await addIndicatorPlantForSpecies({
+      page,
+      criteriaTitle: 'Stubble Height',
+      species: species.name,
+    });
+    await expect.poll(async () => Number(await stubbleHeightInput.inputValue())).toBe(species.stubbleHeight);
   });
 
   test('validates monitoring area required fields', async ({ page }) => {

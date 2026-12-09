@@ -150,6 +150,30 @@ export const readPersistedPlanByDb = async ({
   }
 };
 
+export const readPlantSpeciesCriteriaByDb = async ({
+  getDbPool,
+}: {
+  getDbPool: GetDbPool;
+}): Promise<{ name: string; leafStage: number; stubbleHeight: number }> => {
+  const pool = getDbPool();
+  try {
+    const result = await pool.query(
+      `SELECT name, leaf_stage AS "leafStage", stubble_height AS "stubbleHeight"
+       FROM ref_plant_species
+       WHERE active AND NOT is_shrub_use AND leaf_stage > 0 AND stubble_height > 0 AND name <> 'Other'
+       ORDER BY id ASC
+       LIMIT 1`,
+    );
+    if (result.rowCount !== 1) {
+      throw new Error('Could not find a plant species with both a leaf stage and a stubble height');
+    }
+    const { name, leafStage, stubbleHeight } = result.rows[0];
+    return { name, leafStage: Number(leafStage), stubbleHeight: Number(stubbleHeight) };
+  } finally {
+    await closePool(pool);
+  }
+};
+
 export const updatePlanCreationFixtureByDb = async ({
   getDbPool,
   planId,

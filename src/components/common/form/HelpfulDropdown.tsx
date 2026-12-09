@@ -10,6 +10,7 @@ function getOptionValue(opt: any): string | number {
 }
 
 function getOptionLabel(opt: any): string {
+  if (typeof opt === 'string') return opt;
   return opt.label || opt.text || opt.description || opt.name || '';
 }
 
@@ -22,6 +23,7 @@ interface HelpfulDropdownProps {
   search?: boolean;
   multiple?: boolean;
   allowAdditions?: boolean;
+  inputProps?: Record<string, any>;
   [key: string]: any;
 }
 
@@ -33,32 +35,65 @@ function HelpfulDropdown({
   search: _search,
   multiple,
   allowAdditions,
+  inputProps = {},
   ...props
 }: HelpfulDropdownProps) {
   const fieldName = props.field?.name || props.name;
   const [field, meta, helpers] = useField(fieldName);
 
+  // Callers pass Semantic UI Dropdown-style props (onChange(e, { value }), onAddItem, allowAdditions,
+  // selectOnBlur, onKeyDown) through inputProps; map them onto the MUI Autocomplete.
+  const { onChange, onAddItem, onKeyDown, selectOnBlur } = inputProps;
+  const canAddItems = allowAdditions ?? !!inputProps.allowAdditions;
+
   const value = multiple
     ? (options || []).filter((opt: any) => (field.value || []).includes(getOptionValue(opt)))
     : (options || []).find((opt: any) => getOptionValue(opt) === field.value) || null;
+
+  const selectValue = (event: React.SyntheticEvent, newValue: any) => {
+    if (newValue === field.value) return;
+    helpers.setValue(newValue);
+    onChange?.(event, { name: fieldName, value: newValue });
+  };
 
   return (
     <>
       <Autocomplete
         value={value}
-        onChange={(_, newValue) => {
+        onChange={(event, newValue) => {
           if (multiple) {
             helpers.setValue(((newValue as any[]) || []).map(getOptionValue));
-          } else {
-            helpers.setValue(newValue ? getOptionValue(newValue as any) : '');
+            return;
           }
+          if (typeof newValue === 'string') {
+            const typed = newValue.trim();
+            if (!typed) return;
+            const existing = (options || []).find(
+              (opt: any) => getOptionLabel(opt).toLowerCase() === typed.toLowerCase(),
+            );
+            if (existing) {
+              selectValue(event, getOptionValue(existing));
+            } else if (onAddItem) {
+              onAddItem(event, { name: fieldName, value: typed });
+            } else {
+              selectValue(event, typed);
+            }
+            return;
+          }
+          selectValue(event, newValue ? getOptionValue(newValue as any) : '');
         }}
         onBlur={() => helpers.setTouched(true)}
+        onKeyDown={(event) => {
+          if (!onKeyDown) return;
+          // Let the Autocomplete commit the highlighted option before the caller moves focus.
+          Promise.resolve().then(() => onKeyDown(event));
+        }}
         options={options || []}
         getOptionLabel={getOptionLabel}
         isOptionEqualToValue={(opt, val) => getOptionValue(opt) === getOptionValue(val)}
         multiple={multiple}
-        freeSolo={allowAdditions}
+        freeSolo={canAddItems}
+        autoSelect={!!selectOnBlur}
         disableClearable
         size="small"
         renderInput={(params) => (
