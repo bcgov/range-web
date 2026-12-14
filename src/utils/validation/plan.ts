@@ -3,6 +3,7 @@ import { handleHayCuttingScheduleValidation } from './hayCuttingSchedule';
 import { handlePastureValidation } from './pasture';
 import { handlePlantCommunityValidation } from './plantCommunity';
 import { handleMinisterIssueValidation } from './ministerIssue';
+import { PLAN_STATUS } from '../../constants/variables';
 
 interface ValidationError {
   error: boolean;
@@ -63,6 +64,13 @@ export const handleRupValidation = (
 
   return errors;
 };
+
+/**
+ * Plan content errors must not block moving a plan to staff draft, since
+ * staff draft is the only status where staff can fix them.
+ */
+export const shouldBlockStatusUpdate = (error: ValidationError | false | undefined, statusCode: string): boolean =>
+  !!error && statusCode !== PLAN_STATUS.STAFF_DRAFT;
 
 export const isPlanAmendment = (plan: any): boolean => plan && plan.amendmentTypeId;
 

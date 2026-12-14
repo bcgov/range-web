@@ -223,7 +223,7 @@ class PageForStaff extends Component<PageForStaffProps, PageForStaffState> {
             return true;
           }
 
-          if (error && !(error.elementId === 'grazing_schedule' && statusCode === PLAN_STATUS.STAFF_DRAFT)) {
+          if (utils.shouldBlockStatusUpdate(error, statusCode)) {
             this.props.toastErrorMessage(error);
             return false;
           }
