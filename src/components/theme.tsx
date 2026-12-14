@@ -15,6 +15,11 @@ const theme = createTheme({
     },
   },
   overrides: {
+    MuiInputBase: {
+      inputMultiline: {
+        resize: 'vertical',
+      },
+    },
     MuiButton: {
       root: {
         textTransform: 'none',
@@ -40,6 +45,13 @@ const v5Theme = createV5Theme({
     },
   },
   components: {
+    MuiInputBase: {
+      styleOverrides: {
+        inputMultiline: {
+          resize: 'vertical',
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
         root: {
