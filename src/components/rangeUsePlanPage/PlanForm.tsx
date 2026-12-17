@@ -43,11 +43,9 @@ const PlanForm = ({ plan, fetchPlan, toastSuccessMessage, toastErrorMessage, isE
 
   return (
     <EditableProvider editable={isEditable}>
-      {plan?.conditions !== '' && (
-        <Element name={ELEMENT_ID.CONDITIONS} id={ELEMENT_ID.CONDITIONS}>
-          <UntypedConditions plan={plan} agreement={plan.agreement} />
-        </Element>
-      )}
+      <Element name={ELEMENT_ID.CONDITIONS} id={ELEMENT_ID.CONDITIONS}>
+        <UntypedConditions plan={plan} agreement={plan.agreement} />
+      </Element>
 
       <Element name={ELEMENT_ID.BASIC_INFORMATION} id={ELEMENT_ID.BASIC_INFORMATION}>
         <UntypedBasicInformation
